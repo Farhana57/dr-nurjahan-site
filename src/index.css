@@ -267,11 +267,20 @@
   display: none;
 }
 
-/* Mobile & Touch screens: clear tap feedback without relying on mouse hover */
-@media (hover: none) {
+/* Mobile & Touch screens: lighter motion & clean tap feedback */
+@media (hover: none), (max-width: 767px) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .map-pulse::after,
+  .float-soft {
+    animation: none;
+  }
+
   article.group:active,
   .group:active {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     border-color: rgb(147 197 253 / 0.9);
   }
 
@@ -282,6 +291,17 @@
   a:active,
   button:active {
     transform: scale(0.985);
+  }
+}
+
+@media (max-width: 767px) {
+  .btn,
+  .card-line {
+    transition-duration: 150ms;
+  }
+
+  .field {
+    transition-duration: 120ms;
   }
 }
 

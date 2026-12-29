@@ -2,14 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
+  Baby,
   CalendarPlus,
   Clock,
   MapPin,
   Phone,
+  ShieldCheck,
+  UserCheck,
   X,
 } from "lucide-react";
 import { CONTACT, useLang, type Lang } from "../i18n";
 import { Monogram } from "./ui";
+
+export type AppView =
+  | "home"
+  | "success"
+  | "normal-delivery"
+  | "portal"
+  | "admin";
 
 export function LangSwitch({
   tone = "dark",
@@ -44,10 +54,12 @@ export function LangSwitch({
             onClick={() => handle(code)}
             aria-pressed={active}
             title={code === "en" ? "English" : "বাংলা"}
-            className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold transition-all duration-300 ${
+            className={`cursor-pointer rounded-full px-2.5 py-1 text-[0.65rem] font-semibold transition-all duration-300 ${
               active
                 ? "bg-white text-blue-950 shadow"
-                : "text-blue-100/80 hover:text-white"
+                : tone === "dark"
+                  ? "text-blue-100/80 hover:text-white"
+                  : "text-blue-900/80 hover:text-blue-950"
             }`}
           >
             {code === "en" ? "EN" : "বাংলা"}
@@ -69,21 +81,24 @@ function BrandLink({
   return (
     <a
       href="#home"
-      onClick={onClick}
-      className="flex min-w-0 items-center gap-2.5"
+      onClick={(e) => {
+        e.preventDefault();
+        onClick?.();
+      }}
+      className="flex min-w-0 shrink-0 items-center gap-2"
       aria-label={`${t.brand.name} ${t.brand.alias} — home`}
     >
-      <div className="scale-90 origin-left">
+      <div className="origin-left scale-90">
         <Monogram tone={tone} />
       </div>
       <span className="min-w-0 leading-none">
-        <span className="block truncate font-display text-[1.05rem] tracking-[-0.01em] text-white sm:text-[1.25rem]">
+        <span className="block truncate font-display text-[1rem] tracking-[-0.01em] text-white sm:text-[1.15rem]">
           {t.brand.name}{" "}
-          <span className="hidden text-sm text-blue-200/75 sm:inline">
+          <span className="hidden text-xs text-blue-200/75 xl:inline">
             {t.brand.alias}
           </span>
         </span>
-        <span className="mt-1 block truncate text-[0.46rem] font-semibold uppercase tracking-[0.18em] text-blue-200/70 sm:text-[0.52rem] sm:tracking-[0.22em]">
+        <span className="mt-1 block truncate text-[0.44rem] font-semibold uppercase tracking-[0.16em] text-blue-200/70 sm:text-[0.5rem] sm:tracking-[0.2em]">
           {t.brand.tagline}
         </span>
       </span>
@@ -92,27 +107,44 @@ function BrandLink({
 }
 
 interface HeaderProps {
-  currentView?: "home" | "success";
-  onNavigate?: (view: "home" | "success", sectionId?: string) => void;
+  currentView?: AppView;
+  isAuthenticated?: boolean;
+  isAdmin?: boolean;
+  onNavigate?: (view: AppView, sectionId?: string) => void;
 }
 
-export function Header({ currentView = "home", onNavigate }: HeaderProps) {
-  const { t } = useLang();
+type NavItem =
+  | { id: string; label: string; type: "section"; target: string }
+  | { id: string; label: string; type: "page"; target: AppView };
+
+export function Header({
+  currentView = "home",
+  isAuthenticated = false,
+  onNavigate,
+}: HeaderProps) {
+  const { lang, t } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  const isBn = lang === "bn";
 
   const topPhones = [
     { display: CONTACT.phoneDisplay, href: CONTACT.phoneHref, mobileOnlyFirst: true },
     { display: "01601874467", href: "tel:+8801601874467", mobileOnlyFirst: false },
   ];
 
-  const navItems = [
+  const navItems: NavItem[] = [
     { id: "home", label: t.nav.home, type: "section", target: "home" },
     { id: "about", label: t.nav.about, type: "section", target: "about" },
     { id: "chambers", label: t.nav.chambers, type: "section", target: "chambers" },
     { id: "services", label: t.nav.services, type: "section", target: "services" },
-    { id: "stories", label: t.nav.stories, type: "page", target: "success" },
+    {
+      id: "normal-delivery",
+      label: isBn ? "নরমাল ডেলিভারি" : "Normal Delivery",
+      type: "page",
+      target: "normal-delivery",
+    },
     { id: "faq", label: t.nav.faq, type: "section", target: "faq" },
   ];
 
@@ -139,12 +171,12 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
     };
   }, [open]);
 
-  const handleItemClick = (item: (typeof navItems)[0]) => {
+  const handleItemClick = (item: NavItem) => {
     setOpen(false);
     if (item.type === "page") {
-      onNavigate?.("success");
+      onNavigate?.(item.target);
     } else if (currentView !== "home") {
-      onNavigate?.("home");
+      onNavigate?.("home", item.target);
       setTimeout(() => {
         const el = document.getElementById(item.target);
         if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -154,6 +186,16 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
       if (el) el.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  const portalLabel = isAuthenticated
+    ? isBn
+      ? "ড্যাশবোর্ড"
+      : "Dashboard"
+    : isBn
+      ? "ড্যাশবোর্ড"
+      : "Dashboard";
+
+  const adminLabel = isBn ? "অ্যাডমিন" : "Admin";
 
   return (
     <>
@@ -196,43 +238,76 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
         <div
           className={`flex items-center justify-between gap-2 border border-blue-400/20 bg-blue-900/95 text-white backdrop-blur-md transition-all duration-500 ease-in-out ${
             scrolled
-              ? "w-full max-w-4xl rounded-full px-4 py-2 shadow-[0_20px_50px_rgba(23,37,84,0.35)] sm:px-6 sm:py-2.5"
-              : "w-full max-w-7xl rounded-2xl px-4 py-2.5 shadow-xl sm:px-6 sm:py-3.5"
+              ? "w-full max-w-6xl rounded-full px-4 py-2 shadow-[0_20px_50px_rgba(23,37,84,0.35)] sm:px-5 sm:py-2.5"
+              : "w-full max-w-7xl rounded-2xl px-4 py-2.5 shadow-xl sm:px-6 sm:py-3"
           }`}
         >
-          <BrandLink onClick={() => onNavigate?.("home")} />
+          <BrandLink onClick={() => onNavigate?.("home", "home")} />
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-6 text-sm font-medium text-blue-100/90 lg:flex"
+            className="hidden items-center gap-3.5 text-[13px] font-medium text-blue-100/90 lg:flex xl:gap-5 xl:text-sm"
           >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleItemClick(item)}
-                className={`cursor-pointer border-none bg-transparent py-1 transition-colors hover:text-white ${
-                  item.type === "page" && currentView === "success"
-                    ? "font-bold text-white underline underline-offset-4"
-                    : ""
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const isActive =
+                item.type === "page" && currentView === item.target;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleItemClick(item)}
+                  className={`cursor-pointer whitespace-nowrap border-none bg-transparent py-1 transition-colors hover:text-white ${
+                    isActive
+                      ? "font-bold text-white underline underline-offset-4"
+                      : ""
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
             <LangSwitch tone="dark" />
+
+            <button
+              type="button"
+              onClick={() => onNavigate?.("portal")}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                currentView === "portal"
+                  ? "border-sky-300 bg-sky-400/25 text-white"
+                  : "border-white/25 bg-white/10 text-blue-50 hover:bg-white/20"
+              }`}
+            >
+              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {portalLabel}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate?.("admin")}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                currentView === "admin"
+                  ? "border-amber-300 bg-amber-400/25 text-amber-100"
+                  : "border-amber-300/40 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {adminLabel}
+            </button>
+
             <button
               type="button"
               onClick={() => {
-                onNavigate?.("home");
+                onNavigate?.("home", "book");
                 setTimeout(() => {
-                  document.getElementById("book")?.scrollIntoView({ behavior: "smooth" });
+                  document
+                    .getElementById("book")
+                    ?.scrollIntoView({ behavior: "smooth" });
                 }, 100);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-blue-950 shadow transition hover:bg-blue-50"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-950 shadow transition hover:bg-blue-50"
             >
               <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
               {t.nav.book}
@@ -247,7 +322,7 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={t.common.openMenu}
-              className="relative grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+              className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
             >
               <span className="flex flex-col gap-[4px]" aria-hidden="true">
                 <span className="block h-[1.5px] w-4 rounded-full bg-current" />
@@ -278,7 +353,7 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
               <BrandLink
                 tone="dark"
                 onClick={() => {
-                  onNavigate?.("home");
+                  onNavigate?.("home", "home");
                   setOpen(false);
                 }}
               />
@@ -286,15 +361,18 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
                 ref={closeRef}
                 type="button"
                 onClick={() => setOpen(false)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-white transition hover:bg-white/10"
+                className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-white/20 text-white transition hover:bg-white/10"
                 aria-label={t.common.close}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <nav aria-label="Mobile" className="relative flex-1 overflow-y-auto px-5 pt-6 sm:px-8">
-              <ul className="flex flex-col gap-4">
+            <nav
+              aria-label="Mobile"
+              className="relative flex-1 overflow-y-auto px-5 pt-6 sm:px-8"
+            >
+              <ul className="flex flex-col gap-3.5">
                 {navItems.map((item) => (
                   <li key={item.id} className="border-b border-white/10 pb-3">
                     <button
@@ -302,11 +380,50 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
                       onClick={() => handleItemClick(item)}
                       className="flex w-full cursor-pointer items-center justify-between border-none bg-transparent text-left font-display text-xl text-blue-50 hover:text-white"
                     >
-                      <span>{item.label}</span>
+                      <span className="inline-flex items-center gap-2.5">
+                        {item.id === "normal-delivery" && (
+                          <Baby className="h-5 w-5 text-sky-300" />
+                        )}
+                        {item.label}
+                      </span>
                       <ArrowUpRight className="h-4 w-4 text-blue-300" />
                     </button>
                   </li>
                 ))}
+
+                <li className="border-b border-white/10 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onNavigate?.("portal");
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between border-none bg-transparent text-left font-display text-xl text-sky-200 hover:text-white"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <UserCheck className="h-5 w-5 text-sky-300" />
+                      {portalLabel}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 text-sky-300" />
+                  </button>
+                </li>
+
+                <li className="border-b border-white/10 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onNavigate?.("admin");
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between border-none bg-transparent text-left font-display text-xl text-amber-200 hover:text-white"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <ShieldCheck className="h-5 w-5 text-amber-300" />
+                      {adminLabel}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 text-amber-300" />
+                  </button>
+                </li>
               </ul>
             </nav>
 
@@ -315,9 +432,11 @@ export function Header({ currentView = "home", onNavigate }: HeaderProps) {
                 type="button"
                 onClick={() => {
                   setOpen(false);
-                  onNavigate?.("home");
+                  onNavigate?.("home", "book");
                   setTimeout(() => {
-                    document.getElementById("book")?.scrollIntoView({ behavior: "smooth" });
+                    document
+                      .getElementById("book")
+                      ?.scrollIntoView({ behavior: "smooth" });
                   }, 100);
                 }}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-blue-950 shadow"

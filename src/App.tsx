@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { About } from "./components/About";
 import { Booking } from "./components/Booking";
 import { Chambers } from "./components/Chambers";
@@ -6,24 +6,33 @@ import { Faq } from "./components/Faq";
 import { SuccessStories } from "./components/Stories";
 import { FloatingActions } from "./components/FloatingActions";
 import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
+import { Header, type AppView } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Services } from "./components/Services";
 import { Testimonials } from "./components/Testimonials";
 import { TelehealthBanner } from "./components/TelehealthBanner";
+import { NormalDelivery } from "./components/NormalDelivery";
+import { PatientPortal } from "./components/PatientPortal";
+import { AdminPanel } from "./components/AdminPanel";
 import { ScrollToTop } from "./ScrollToTop";
 import { LangProvider, useLang } from "./i18n";
 
 function Site() {
   const { t, lang } = useLang();
 
-  // পেজ ভিউ কন্ট্রোল করার জন্য স্টেট (home অথবা success)
-  const [currentView, setCurrentView] = useState<"home" | "success">("home");
+  // পেজ ভিউ কন্ট্রোল করার জন্য স্টেট
+  const [currentView, setCurrentView] = useState<AppView>("home");
+
+  // Auth / Role স্টেট (পরের ধাপে আসল API/JWT কানেক্ট করবেন)
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // পেজ বা সেকশন পরিবর্তন করার হ্যান্ডলার
-  const handleNavigate = (view: "home" | "success") => {
+  const handleNavigate = (view: AppView, sectionId?: string) => {
     setCurrentView(view);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!sectionId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -35,11 +44,16 @@ function Site() {
         {t.common.skipToContent}
       </a>
 
-      {/* Header এ currentView এবং onNavigate পাস করা হলো */}
-      <Header currentView={currentView} onNavigate={handleNavigate} />
+      {/* Header এ currentView, auth state এবং onNavigate পাস করা হলো */}
+      <Header
+        currentView={currentView}
+        isAuthenticated={isAuthenticated}
+        isAdmin={isAdmin}
+        onNavigate={handleNavigate}
+      />
 
       <main id="home">
-        {currentView === "home" ? (
+        {currentView === "home" && (
           <>
             <Hero />
             <TelehealthBanner />
@@ -78,9 +92,36 @@ function Site() {
             <Faq />
             <Booking />
           </>
-        ) : (
-          // যখন Success Story পেজে থাকবে
+        )}
+
+        {currentView === "success" && (
           <SuccessStories onBackToHome={() => handleNavigate("home")} />
+        )}
+
+        {currentView === "normal-delivery" && (
+          <NormalDelivery
+            onBackToHome={() => handleNavigate("home")}
+            onGoToPortal={() => handleNavigate("portal")}
+          />
+        )}
+
+        {currentView === "portal" && (
+          <PatientPortal
+            isAuthenticated={isAuthenticated}
+            onAuthChange={(loggedIn, adminRole = false) => {
+              setIsAuthenticated(loggedIn);
+              setIsAdmin(adminRole);
+            }}
+            onBackToHome={() => handleNavigate("home")}
+          />
+        )}
+
+        {currentView === "admin" && (
+          <AdminPanel
+            isAdmin={isAdmin}
+            onBackToHome={() => handleNavigate("home")}
+            onGoToPortal={() => handleNavigate("portal")}
+          />
         )}
       </main>
 

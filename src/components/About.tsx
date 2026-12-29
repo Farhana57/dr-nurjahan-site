@@ -1,14 +1,16 @@
+import { useState } from "react";
 import { Award, Quote } from "lucide-react";
 import { useLang } from "../i18n";
 import { Counter, Reveal, SectionHeading } from "./ui";
 
 export function About() {
   const { t } = useLang();
+  const [activeCredential, setActiveCredential] = useState<number | null>(null);
 
   return (
     <section
       id="about"
-      className="relative overflow-hidden border-t border-blue-100 bg-gradient-to-b from-white via-blue-50/35 to-white py-20 lg:py-28"
+      className="relative overflow-x-clip border-t border-blue-100 bg-gradient-to-b from-white via-blue-50/35 to-white py-20 lg:py-28"
     >
       <div
         className="pointer-events-none absolute -left-32 top-24 h-[380px] w-[380px] rounded-full bg-blue-200/30 blur-3xl"
@@ -117,7 +119,7 @@ export function About() {
           </div>
         </Reveal>
 
-        {/* Training & Credentials Cards with Blue Shadow & Hover Animation */}
+        {/* Training & Credentials Cards with Desktop Hover + Mobile Touch/Focus */}
         <div className="mt-16">
           <Reveal>
             <h3 className="flex items-center gap-3 font-sans text-[0.74rem] font-semibold uppercase tracking-[0.24em] text-blue-900">
@@ -127,27 +129,61 @@ export function About() {
           </Reveal>
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {t.about.credentials.map((credential, index) => (
-              <Reveal key={credential.title} delay={index * 0.07} className="h-full">
-                <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-blue-100 bg-white p-6 shadow-[0_12px_32px_-12px_rgba(23,37,84,0.16)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-blue-400/50 hover:bg-gradient-to-b hover:from-white hover:to-blue-50/70 hover:shadow-[0_24px_48px_-12px_rgba(30,58,138,0.28)]">
-                  <span
-                    className="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-blue-900 via-blue-600 to-sky-400 transition-transform duration-500 group-hover:scale-x-100"
-                    aria-hidden="true"
-                  />
+            {t.about.credentials.map((credential, index) => {
+              const isHighlighted = activeCredential === index;
 
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-950/5 text-blue-900 ring-1 ring-blue-900/10 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:bg-blue-900 group-hover:text-white group-hover:shadow-md">
-                    <Award className="h-5 w-5" aria-hidden="true" />
-                  </span>
+              return (
+                <Reveal
+                  key={credential.title}
+                  delay={index * 0.07}
+                  className="h-full"
+                >
+                  <div
+                    tabIndex={0}
+                    onPointerDown={() => setActiveCredential(index)}
+                    onFocus={() => setActiveCredential(index)}
+                    onBlur={() =>
+                      setActiveCredential((prev) =>
+                        prev === index ? null : prev
+                      )
+                    }
+                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-500 ease-out focus-within:-translate-y-1.5 focus-within:border-blue-400/60 focus-within:bg-gradient-to-b focus-within:from-white focus-within:to-blue-50/70 focus-within:shadow-[0_24px_48px_-12px_rgba(30,58,138,0.28)] hover:-translate-y-2 hover:border-blue-400/50 hover:bg-gradient-to-b hover:from-white hover:to-blue-50/70 hover:shadow-[0_24px_48px_-12px_rgba(30,58,138,0.28)] ${
+                      isHighlighted
+                        ? "-translate-y-1.5 border-blue-400/60 bg-gradient-to-b from-white to-blue-50/75 shadow-[0_22px_46px_-12px_rgba(30,58,138,0.28)]"
+                        : "border-blue-100 bg-white shadow-[0_12px_32px_-12px_rgba(23,37,84,0.16)]"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-1 origin-left bg-gradient-to-r from-blue-900 via-blue-600 to-sky-400 transition-transform duration-500 group-hover:scale-x-100 group-focus-within:scale-x-100 ${
+                        isHighlighted ? "scale-x-100" : "scale-x-0"
+                      }`}
+                      aria-hidden="true"
+                    />
 
-                  <p className="mt-5 font-display text-[1.32rem] leading-snug text-blue-950 transition-colors group-hover:text-blue-900">
-                    {credential.title}
-                  </p>
-                  <p className="mt-2 text-[0.82rem] leading-relaxed text-slate-600">
-                    {credential.detail}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                    <span
+                      className={`grid h-11 w-11 place-items-center rounded-xl ring-1 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:bg-blue-900 group-hover:text-white group-hover:shadow-md ${
+                        isHighlighted
+                          ? "scale-105 bg-blue-900 text-white ring-blue-900 shadow-md"
+                          : "bg-blue-950/5 text-blue-900 ring-blue-900/10"
+                      }`}
+                    >
+                      <Award className="h-5 w-5" aria-hidden="true" />
+                    </span>
+
+                    <p
+                      className={`mt-5 font-display text-[1.32rem] leading-snug transition-colors group-hover:text-blue-900 ${
+                        isHighlighted ? "text-blue-900" : "text-blue-950"
+                      }`}
+                    >
+                      {credential.title}
+                    </p>
+                    <p className="mt-2 text-[0.82rem] leading-relaxed text-slate-600">
+                      {credential.detail}
+                    </p>
+                  </div>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </div>

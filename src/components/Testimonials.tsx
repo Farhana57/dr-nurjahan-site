@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Quote, Star } from "lucide-react";
 import { useLang } from "../i18n";
@@ -75,6 +75,17 @@ const TESTIMONIALS = [
 
 export function Testimonials({ onOpenStories }: TestimonialsProps) {
   const { lang } = useLang();
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const handleBookingClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const bookingEl = document.getElementById("book");
@@ -89,14 +100,22 @@ export function Testimonials({ onOpenStories }: TestimonialsProps) {
       className="relative overflow-hidden border-t border-blue-100 bg-gradient-to-b from-white via-blue-50/45 to-sky-50/35 py-20 lg:py-28"
     >
       <motion.div
-        animate={{ x: [0, 18, 0], y: [0, -12, 0] }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+        animate={isDesktop ? { x: [0, 18, 0], y: [0, -12, 0] } : { x: 0, y: 0 }}
+        transition={
+          isDesktop
+            ? { duration: 9, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 0 }
+        }
         className="pointer-events-none absolute -left-28 top-24 h-80 w-80 rounded-full bg-blue-300/30 blur-3xl"
         aria-hidden="true"
       />
       <motion.div
-        animate={{ x: [0, -18, 0], y: [0, 14, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        animate={isDesktop ? { x: [0, -18, 0], y: [0, 14, 0] } : { x: 0, y: 0 }}
+        transition={
+          isDesktop
+            ? { duration: 10, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 0 }
+        }
         className="pointer-events-none absolute -right-24 bottom-20 h-72 w-72 rounded-full bg-sky-300/30 blur-3xl"
         aria-hidden="true"
       />
@@ -121,75 +140,88 @@ export function Testimonials({ onOpenStories }: TestimonialsProps) {
         <motion.div
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: 0.12 }}
+          viewport={{ once: true, amount: isDesktop ? 0.12 : 0.05 }}
           variants={{
             hidden: {},
             visible: {
               transition: {
-                staggerChildren: 0.09,
+                staggerChildren: isDesktop ? 0.09 : 0.04,
               },
             },
           }}
           className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
         >
-          {TESTIMONIALS.map((item) => (
-            <motion.article
-              key={item.nameEn}
-              variants={{
-                hidden: { opacity: 0, x: -32, y: 18 },
-                visible: {
-                  opacity: 1,
-                  x: 0,
-                  y: 0,
-                  transition: { duration: 0.55, ease: EASE },
-                },
-              }}
-              whileHover={{ x: 4, y: -7 }}
-              transition={{ duration: 0.28, ease: EASE }}
-              className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-blue-200/80 bg-white p-6 shadow-[0_14px_38px_-14px_rgba(23,37,84,0.16)] transition-all duration-300 ease-out hover:border-sky-400 hover:bg-gradient-to-br hover:from-blue-50/90 hover:via-white hover:to-sky-100/75 hover:shadow-[0_26px_60px_-14px_rgba(3,105,161,0.32)] sm:p-7"
-            >
-              <span
-                className="pointer-events-none absolute inset-x-0 top-0 h-1.5 origin-left scale-x-0 bg-gradient-to-r from-blue-950 via-sky-600 to-amber-400 transition-transform duration-500 group-hover:scale-x-100"
-                aria-hidden="true"
-              />
+          {TESTIMONIALS.map((item, index) => {
+            const fromLeft = index % 2 === 0;
+            const slideOffset = isDesktop ? 32 : 18;
 
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-950/5 text-blue-900 ring-1 ring-blue-900/15 transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:bg-gradient-to-br group-hover:from-blue-900 group-hover:to-sky-700 group-hover:text-white group-hover:shadow-[0_12px_24px_-8px_rgba(3,105,161,0.65)]">
-                  <Quote className="h-5 w-5" aria-hidden="true" />
-                </span>
+            return (
+              <motion.article
+                key={item.nameEn}
+                variants={{
+                  hidden: {
+                    opacity: 0,
+                    x: fromLeft ? -slideOffset : slideOffset,
+                    y: isDesktop ? 18 : 8,
+                  },
+                  visible: {
+                    opacity: 1,
+                    x: 0,
+                    y: 0,
+                    transition: {
+                      duration: isDesktop ? 0.55 : 0.35,
+                      ease: EASE,
+                    },
+                  },
+                }}
+                whileHover={isDesktop ? { x: 4, y: -7 } : undefined}
+                whileTap={!isDesktop ? { scale: 0.99 } : undefined}
+                transition={{ duration: 0.28, ease: EASE }}
+                className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-blue-200/80 bg-white p-6 shadow-[0_18px_38px_-14px_rgba(30,58,138,0.24)] transition-all duration-300 ease-out active:border-sky-400 active:shadow-[0_26px_60px_-14px_rgba(3,105,161,0.32)] lg:shadow-[0_14px_38px_-14px_rgba(23,37,84,0.16)] lg:hover:-translate-y-2 lg:hover:translate-x-1 lg:hover:border-sky-400 lg:hover:bg-gradient-to-br lg:hover:from-blue-50/90 lg:hover:via-white lg:hover:to-sky-100/75 lg:hover:shadow-[0_26px_60px_-14px_rgba(3,105,161,0.32)] sm:p-7"
+              >
+                <span
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1.5 origin-left scale-x-100 bg-gradient-to-r from-blue-950 via-sky-600 to-amber-400 transition-transform duration-500 lg:scale-x-0 lg:group-hover:scale-x-100"
+                  aria-hidden="true"
+                />
 
-                <div
-                  className="flex items-center gap-1 text-amber-500"
-                  aria-label="5 out of 5 stars"
-                >
-                  {Array.from({ length: 5 }).map((_, starIdx) => (
-                    <Star
-                      key={starIdx}
-                      className="h-4 w-4 fill-amber-400 text-amber-400 transition-transform duration-300 group-hover:scale-110"
-                      aria-hidden="true"
-                    />
-                  ))}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-950/5 text-blue-900 ring-1 ring-blue-900/15 transition-all duration-300 lg:group-hover:scale-110 lg:group-hover:rotate-6 lg:group-hover:bg-gradient-to-br lg:group-hover:from-blue-900 lg:group-hover:to-sky-700 lg:group-hover:text-white lg:group-hover:shadow-[0_12px_24px_-8px_rgba(3,105,161,0.65)]">
+                    <Quote className="h-5 w-5" aria-hidden="true" />
+                  </span>
+
+                  <div
+                    className="flex items-center gap-1 text-amber-500"
+                    aria-label="5 out of 5 stars"
+                  >
+                    {Array.from({ length: 5 }).map((_, starIdx) => (
+                      <Star
+                        key={starIdx}
+                        className="h-4 w-4 fill-amber-400 text-amber-400 transition-transform duration-300 lg:group-hover:scale-110"
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <p className="mt-5 text-[0.95rem] leading-[1.9] text-slate-700 transition-colors duration-300 group-hover:text-slate-800 sm:text-[1rem]">
-                “{lang === "bn" ? item.quoteBn : item.quoteEn}”
-              </p>
-
-              <div className="mt-auto border-t border-blue-100 pt-5 transition-colors duration-300 group-hover:border-sky-200">
-                <h3 className="font-display text-[1.45rem] leading-tight text-blue-950 transition-all duration-300 group-hover:translate-x-1 group-hover:text-sky-900">
-                  {lang === "bn" ? item.nameBn : item.nameEn}
-                </h3>
-                <p className="mt-1 text-[0.8rem] font-medium text-slate-500 transition-colors duration-300 group-hover:text-blue-900/80">
-                  {lang === "bn" ? item.metaBn : item.metaEn}
+                <p className="mt-5 text-[0.95rem] leading-[1.9] text-slate-700 transition-colors duration-300 lg:group-hover:text-slate-800 sm:text-[1rem]">
+                  “{lang === "bn" ? item.quoteBn : item.quoteEn}”
                 </p>
-              </div>
-            </motion.article>
-          ))}
+
+                <div className="mt-auto border-t border-blue-100 pt-5 transition-colors duration-300 lg:group-hover:border-sky-200">
+                  <h3 className="font-display text-[1.45rem] leading-tight text-blue-950 transition-all duration-300 lg:group-hover:translate-x-1 lg:group-hover:text-sky-900">
+                    {lang === "bn" ? item.nameBn : item.nameEn}
+                  </h3>
+                  <p className="mt-1 text-[0.8rem] font-medium text-slate-500 transition-colors duration-300 lg:group-hover:text-blue-900/80">
+                    {lang === "bn" ? item.metaBn : item.metaEn}
+                  </p>
+                </div>
+              </motion.article>
+            );
+          })}
         </motion.div>
 
         <Reveal>
-          <div className="mt-10 flex flex-col gap-4 rounded-[24px] border border-blue-200/80 bg-white/90 px-6 py-6 shadow-[0_14px_36px_-14px_rgba(23,37,84,0.16)] backdrop-blur transition-all duration-300 hover:border-sky-400 hover:bg-gradient-to-r hover:from-blue-50/70 hover:via-white hover:to-sky-50/70 hover:shadow-[0_22px_48px_-14px_rgba(3,105,161,0.26)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div className="mt-10 flex flex-col gap-4 rounded-[24px] border border-blue-200/80 bg-white/90 px-6 py-6 shadow-[0_14px_36px_-14px_rgba(23,37,84,0.16)] backdrop-blur transition-all duration-300 lg:hover:border-sky-400 lg:hover:bg-gradient-to-r lg:hover:from-blue-50/70 lg:hover:via-white lg:hover:to-sky-50/70 lg:hover:shadow-[0_22px_48px_-14px_rgba(3,105,161,0.26)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <p className="text-[0.92rem] leading-relaxed text-slate-700 sm:text-[0.98rem]">
               {lang === "bn"
                 ? "পরামর্শ বা সিরিয়ালের জন্য সরাসরি যোগাযোগ করুন অথবা অনলাইনে অ্যাপয়েন্টমেন্ট বুক করুন।"

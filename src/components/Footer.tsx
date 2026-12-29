@@ -8,12 +8,29 @@ import {
   Phone,
   ShieldAlert,
 } from "lucide-react";
-import { CONTACT, useLang } from "../i18n";
+import { useLang } from "../i18n";
 import { LangSwitch } from "./Header";
 import { Monogram } from "./ui";
 
-export function Footer() {
-  const { t } = useLang();
+export type FooterRoute =
+  | "home"
+  | "about"
+  | "chambers"
+  | "services"
+  | "normal-delivery"
+  | "stories"
+  | "faq"
+  | "portal"
+  | "admin"
+  | "book";
+
+interface FooterProps {
+  onNavigate?: (route: FooterRoute) => void;
+}
+
+export function Footer({ onNavigate }: FooterProps) {
+  const { t, lang } = useLang();
+  const isBn = lang === "bn";
   const year = new Date().getFullYear();
 
   const serialNumber = "01926-576245";
@@ -23,16 +40,56 @@ export function Footer() {
     t.floating.whatsappMessage
   )}`;
   const doctorEmail = "nurjahanmukti67@gmail.com";
+  const appointmentEmail = "appointments@drnurjahanmukti.com";
 
-  const links = [
-    { id: "home", label: t.nav.home },
-    { id: "about", label: t.nav.about },
-    { id: "chambers", label: t.nav.chambers },
-    { id: "services", label: t.nav.services },
-    { id: "stories", label: t.nav.stories },
-    { id: "faq", label: t.nav.faq },
-    { id: "book", label: t.nav.book },
+  const exploreLinks: {
+    key: FooterRoute;
+    href: string;
+    label: string;
+  }[] = [
+    { key: "home", href: "#home", label: t.nav.home },
+    { key: "about", href: "#about", label: t.nav.about },
+    { key: "chambers", href: "#chambers", label: t.nav.chambers },
+    { key: "services", href: "#services", label: t.nav.services },
+    {
+      key: "normal-delivery",
+      href: "#normal-delivery",
+      label: isBn ? "নরমাল ডেলিভারি" : "Normal Delivery",
+    },
+    { key: "stories", href: "#stories", label: t.nav.stories },
+    { key: "faq", href: "#faq", label: t.nav.faq },
+    {
+      key: "portal",
+      href: "#portal",
+      label: isBn ? "পেশেন্ট পোর্টাল" : "Dashboard",
+    },
+    {
+      key: "admin",
+      href: "#admin",
+      label: isBn ? "অ্যাডমিন" : "Admin",
+    },
+    { key: "book", href: "#book", label: t.nav.book },
   ];
+
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    route: FooterRoute,
+    href: string
+  ) => {
+    if (
+      onNavigate &&
+      (route === "normal-delivery" || route === "portal" || route === "admin")
+    ) {
+      e.preventDefault();
+      onNavigate(route);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (onNavigate && route === "home") {
+      onNavigate("home");
+    }
+    void href;
+  };
 
   return (
     <footer className="relative overflow-hidden border-t border-blue-800/60 bg-blue-950 text-white">
@@ -46,10 +103,11 @@ export function Footer() {
       />
 
       <div className="shell relative">
-        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.9fr_1.1fr_1fr] lg:gap-8 lg:py-16">
+        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.95fr_1.1fr_1fr] lg:gap-8 lg:py-16">
           <div>
             <a
               href="#home"
+              onClick={(e) => handleLinkClick(e, "home", "#home")}
               className="flex items-center gap-3"
               aria-label={`${t.brand.name} ${t.brand.alias} — home`}
             >
@@ -71,6 +129,7 @@ export function Footer() {
 
             <a
               href="#book"
+              onClick={(e) => handleLinkClick(e, "book", "#book")}
               className="mt-6 inline-flex items-center gap-2 border-b border-blue-300/35 pb-1 text-[0.72rem] font-semibold text-white transition hover:border-sky-300 hover:text-sky-200"
             >
               {t.nav.book}
@@ -82,11 +141,12 @@ export function Footer() {
             <h3 className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-blue-200/65">
               {t.footer.exploreTitle}
             </h3>
-            <ul className="mt-5 space-y-3">
-              {links.map((link) => (
-                <li key={link.id}>
+            <ul className="mt-5 space-y-2.5">
+              {exploreLinks.map((link) => (
+                <li key={link.key}>
                   <a
-                    href={`#${link.id}`}
+                    href={link.href}
+                    onClick={(e) => handleLinkClick(e, link.key, link.href)}
                     className="group inline-flex items-center gap-2 text-[0.78rem] text-blue-100/80 transition hover:text-white"
                   >
                     <span className="h-px w-0 bg-sky-300 transition-all duration-300 group-hover:w-3" />
@@ -107,7 +167,10 @@ export function Footer() {
                   href={serialHref}
                   className="flex items-start gap-2.5 transition hover:text-white"
                 >
-                  <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                  <Phone
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
                   <span>{serialNumber}</span>
                 </a>
               </li>
@@ -118,7 +181,10 @@ export function Footer() {
                   rel="noreferrer"
                   className="flex items-start gap-2.5 transition hover:text-white"
                 >
-                  <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                  <MessageCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
                   <span>WhatsApp: {whatsappNumber}</span>
                 </a>
               </li>
@@ -129,7 +195,10 @@ export function Footer() {
                   rel="noreferrer"
                   className="flex items-start gap-2.5 transition hover:text-white"
                 >
-                  <Facebook className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                  <Facebook
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
                   <span>ডাঃ নুরজাহান মুক্তি</span>
                 </a>
               </li>
@@ -138,21 +207,30 @@ export function Footer() {
                   href={`mailto:${doctorEmail}`}
                   className="flex items-start gap-2.5 break-all transition hover:text-white"
                 >
-                  <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                  <Mail
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
                   <span>{doctorEmail}</span>
                 </a>
               </li>
               <li>
                 <a
-                  href={CONTACT.emailHref}
+                  href={`mailto:${appointmentEmail}`}
                   className="flex items-start gap-2.5 break-all transition hover:text-white"
                 >
-                  <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
-                  <span>{CONTACT.email}</span>
+                  <Mail
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
+                  <span>{appointmentEmail}</span>
                 </a>
               </li>
               <li className="flex items-start gap-2.5 leading-relaxed">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                <MapPin
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300"
+                  aria-hidden="true"
+                />
                 <span>{t.chambers.cards[0]?.address}</span>
               </li>
             </ul>
@@ -160,15 +238,21 @@ export function Footer() {
 
           <div>
             <h3 className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-blue-200/65">
-              Serial & WhatsApp
+              Serial &amp; WhatsApp
             </h3>
             <div className="mt-5 space-y-1.5 text-[0.78rem] text-blue-100/80">
               <p className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-sky-300"
+                  aria-hidden="true"
+                />
                 <span>Serial: {serialNumber}</span>
               </p>
               <p className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-sky-300"
+                  aria-hidden="true"
+                />
                 <span>WhatsApp: {whatsappNumber}</span>
               </p>
               <p className="pl-[1.4rem] text-[0.68rem] text-blue-200/60">
@@ -178,7 +262,10 @@ export function Footer() {
 
             <div className="mt-6 rounded-xl border border-blue-400/20 bg-blue-900/50 p-3.5">
               <p className="flex items-start gap-2 text-[0.66rem] leading-relaxed text-blue-100/75">
-                <ShieldAlert className="mt-px h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
+                <ShieldAlert
+                  className="mt-px h-3.5 w-3.5 shrink-0 text-sky-300"
+                  aria-hidden="true"
+                />
                 <span>{t.footer.emergency}</span>
               </p>
             </div>
